@@ -97,15 +97,50 @@ class TagPaginatedResponse {
   final int numPages;
   final int perPage;
   final int? total;
+  final Map<String, List<int>?>? alphabet;
 
   const TagPaginatedResponse({
     required this.result,
     required this.numPages,
     required this.perPage,
     this.total,
+    this.alphabet,
   });
 
+  int? firstPageForLetter(String letter) {
+    final range = alphabet?[letter];
+    if (range == null || range.isEmpty) return null;
+    return range.first;
+  }
+
+  bool letterContainsPage(String letter, int page) {
+    final range = alphabet?[letter];
+    if (range == null || range.isEmpty) return false;
+    final start = range.first;
+    final end = range.length > 1 ? range.last : start;
+    return page >= start && page <= end;
+  }
+
   factory TagPaginatedResponse.fromJson(Map<String, dynamic> json) {
+    Map<String, List<int>?>? parsedAlphabet;
+    final rawAlphabet = json['alphabet'];
+    if (rawAlphabet is Map) {
+      parsedAlphabet = {};
+      for (final entry in rawAlphabet.entries) {
+        final key = entry.key.toString();
+        final value = entry.value;
+        if (value is List) {
+          final nums = value
+              .whereType<num>()
+              .map((n) => n.toInt())
+              .toList(growable: false);
+          parsedAlphabet[key] = nums.isEmpty ? null : nums;
+        } else {
+          parsedAlphabet[key] = null;
+        }
+      }
+    }
+
     return TagPaginatedResponse(
       result: ((json['result'] as List<dynamic>?) ?? const [])
           .whereType<Map<String, dynamic>>()
@@ -114,6 +149,7 @@ class TagPaginatedResponse {
       numPages: (json['num_pages'] as num?)?.toInt() ?? 1,
       perPage: (json['per_page'] as num?)?.toInt() ?? 25,
       total: (json['total'] as num?)?.toInt(),
+      alphabet: parsedAlphabet,
     );
   }
 }

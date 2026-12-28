@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/utils/formatters.dart';
+import '../../core/utils/tag_style.dart';
 import '../../data/models/tag.dart';
 
 class TagChip extends StatelessWidget {
@@ -14,24 +15,7 @@ class TagChip extends StatelessWidget {
     this.showType = false,
   });
 
-  Color _typeColor(BuildContext context) {
-    switch (tag.type) {
-      case 'artist':
-        return Colors.orangeAccent;
-      case 'parody':
-        return Colors.purpleAccent;
-      case 'character':
-        return Colors.tealAccent;
-      case 'group':
-        return Colors.lightBlueAccent;
-      case 'language':
-        return Colors.greenAccent;
-      case 'category':
-        return Colors.amberAccent;
-      default:
-        return Theme.of(context).colorScheme.primary;
-    }
-  }
+  Color _typeColor(BuildContext context) => tagTypeColor(context, tag.type);
 
   @override
   Widget build(BuildContext context) {
