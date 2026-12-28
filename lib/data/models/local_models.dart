@@ -4,10 +4,13 @@ enum ReaderMode { vertical, ltr, rtl }
 
 enum BlacklistedBehavior { blur, hide }
 
+enum PreferredTitle { english, japanese }
+
 class AppSettings {
   final AppThemeOption themeOption;
   final ReaderMode readerMode;
   final BlacklistedBehavior blacklistedBehavior;
+  final PreferredTitle preferredTitle;
   final int preferredImageServerIndex;
   final int preferredThumbServerIndex;
   final int perPage;
@@ -17,6 +20,7 @@ class AppSettings {
     this.themeOption = AppThemeOption.amoled,
     this.readerMode = ReaderMode.ltr,
     this.blacklistedBehavior = BlacklistedBehavior.blur,
+    this.preferredTitle = PreferredTitle.english,
     this.preferredImageServerIndex = 0,
     this.preferredThumbServerIndex = 0,
     this.perPage = 25,
@@ -37,6 +41,10 @@ class AppSettings {
         (e) => e.name == json['blacklistedBehavior'],
         orElse: () => BlacklistedBehavior.blur,
       ),
+      preferredTitle: PreferredTitle.values.firstWhere(
+        (e) => e.name == json['preferredTitle'],
+        orElse: () => PreferredTitle.english,
+      ),
       preferredImageServerIndex:
           (json['preferredImageServerIndex'] as num?)?.toInt() ?? 0,
       preferredThumbServerIndex:
@@ -50,6 +58,7 @@ class AppSettings {
         'themeOption': themeOption.name,
         'readerMode': readerMode.name,
         'blacklistedBehavior': blacklistedBehavior.name,
+        'preferredTitle': preferredTitle.name,
         'preferredImageServerIndex': preferredImageServerIndex,
         'preferredThumbServerIndex': preferredThumbServerIndex,
         'perPage': perPage,
@@ -60,6 +69,7 @@ class AppSettings {
     AppThemeOption? themeOption,
     ReaderMode? readerMode,
     BlacklistedBehavior? blacklistedBehavior,
+    PreferredTitle? preferredTitle,
     int? preferredImageServerIndex,
     int? preferredThumbServerIndex,
     int? perPage,
@@ -69,6 +79,7 @@ class AppSettings {
       themeOption: themeOption ?? this.themeOption,
       readerMode: readerMode ?? this.readerMode,
       blacklistedBehavior: blacklistedBehavior ?? this.blacklistedBehavior,
+      preferredTitle: preferredTitle ?? this.preferredTitle,
       preferredImageServerIndex:
           preferredImageServerIndex ?? this.preferredImageServerIndex,
       preferredThumbServerIndex:

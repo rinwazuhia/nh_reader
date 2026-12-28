@@ -239,6 +239,35 @@ class SettingsScreen extends ConsumerWidget {
               },
             ),
           ),
+          ListTile(
+            key: const Key('settings_preferred_title_tile'),
+            title: const Text('Gallery Title Language'),
+            subtitle: Text(
+              settings.preferredTitle == PreferredTitle.japanese
+                  ? 'Japanese (fallback to English)'
+                  : 'English',
+            ),
+            trailing: DropdownButton<PreferredTitle>(
+              key: const Key('settings_preferred_title_dropdown'),
+              value: settings.preferredTitle,
+              underline: const SizedBox.shrink(),
+              items: const [
+                DropdownMenuItem(
+                  value: PreferredTitle.english,
+                  child: Text('English'),
+                ),
+                DropdownMenuItem(
+                  value: PreferredTitle.japanese,
+                  child: Text('Japanese'),
+                ),
+              ],
+              onChanged: (v) {
+                if (v != null) {
+                  notifier.update(settings.copyWith(preferredTitle: v));
+                }
+              },
+            ),
+          ),
           const Divider(),
           const _SectionHeader('Reader & CDN'),
           ListTile(

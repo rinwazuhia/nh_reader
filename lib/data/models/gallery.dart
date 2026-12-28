@@ -1,5 +1,6 @@
 import 'comment.dart';
 import 'community.dart';
+import 'local_models.dart';
 import 'tag.dart';
 
 class GalleryListItem {
@@ -30,6 +31,14 @@ class GalleryListItem {
     required this.blacklisted,
     this.suggestion,
   });
+
+  String displayTitle(PreferredTitle preference) {
+    final jp = japaneseTitle?.trim() ?? '';
+    if (preference == PreferredTitle.japanese && jp.isNotEmpty) {
+      return jp;
+    }
+    return englishTitle;
+  }
 
   factory GalleryListItem.fromJson(Map<String, dynamic> json) {
     return GalleryListItem(
