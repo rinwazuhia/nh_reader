@@ -1,3 +1,5 @@
+import 'gallery.dart';
+
 class UserPublic {
   final int id;
   final String username;
@@ -163,6 +165,51 @@ class RecentFavorite {
           .toList(),
     );
   }
+
+  GalleryListItem toGalleryListItem() {
+    return GalleryListItem(
+      id: id,
+      mediaId: mediaId,
+      englishTitle: englishTitle,
+      japaneseTitle: japaneseTitle,
+      thumbnail: thumbnail,
+      thumbnailWidth: thumbnailWidth,
+      thumbnailHeight: thumbnailHeight,
+      numPages: numPages,
+      numFavorites: 0,
+      tagIds: tagIds,
+      blacklisted: false,
+    );
+  }
+}
+
+List<String> parseFavoriteTags(String raw) {
+  if (raw.trim().isEmpty) return const [];
+  final seen = <String>{};
+  final result = <String>[];
+  for (final token in raw.split(RegExp(r'[,;\r\n]+'))) {
+    var cleaned = token.trim();
+    if (cleaned.startsWith('#')) {
+      cleaned = cleaned.substring(1).trim();
+    }
+    if (cleaned.isEmpty) continue;
+    final key = cleaned.toLowerCase();
+    if (seen.add(key)) {
+      result.add(cleaned);
+    }
+  }
+  return result;
+}
+
+String formatFavoriteTagSearchQuery(String tag) {
+  final trimmed = tag.trim();
+  if (trimmed.isEmpty) return trimmed;
+  if (trimmed.contains(' ') &&
+      !trimmed.contains(':') &&
+      !trimmed.contains('"')) {
+    return '"$trimmed"';
+  }
+  return trimmed;
 }
 
 class RecentComment {

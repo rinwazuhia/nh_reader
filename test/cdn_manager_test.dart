@@ -33,7 +33,22 @@ void main() {
     );
     expect(
       cdn.avatarUrl('/avatars/123.png'),
-      'https://nhentai.net/avatars/123.png',
+      'https://i1.nhentai.net/avatars/123.png',
+    );
+    expect(
+      cdn.avatarUrl('avatars/4690010.png?_=2d70a5aa4b40ba34'),
+      'https://i1.nhentai.net/avatars/4690010.png?_=2d70a5aa4b40ba34',
+    );
+    expect(
+      cdn.avatarUrl('//i1.nhentai.net/avatars/1.png'),
+      'https://i1.nhentai.net/avatars/1.png',
+    );
+    expect(
+      cdn.avatarCandidates('/avatars/123.png', preferredIndex: 1),
+      [
+        'https://i2.nhentai.net/avatars/123.png',
+        'https://i1.nhentai.net/avatars/123.png',
+      ],
     );
   });
 }

@@ -18,6 +18,7 @@ import '../widgets/cdn_image.dart';
 import '../widgets/empty_error_view.dart';
 import '../widgets/gallery_card.dart';
 import '../widgets/tag_chip.dart';
+import '../widgets/user_role_badges.dart';
 import 'account/public_user_screen.dart';
 import 'cover_viewer_screen.dart';
 import 'gallery_edit_sheet.dart';
@@ -841,79 +842,136 @@ class _GalleryDetailScreenState extends ConsumerState<GalleryDetailScreen> {
                       itemBuilder: (_, i) {
                         final c = g.comments![i];
                         final isOwn = auth.user?.id == c.poster.id;
-                        return Card(
-                          margin: const EdgeInsets.only(bottom: 8),
-                          child: ListTile(
-                            leading: GestureDetector(
-                              onTap: () => Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder: (_) => PublicUserScreen(
-                                    userId: c.poster.id,
-                                    slug: c.poster.slug,
-                                    username: c.poster.username,
-                                  ),
-                                ),
-                              ),
-                              child: ClipOval(
-                                child: SizedBox(
-                                  width: 38,
-                                  height: 38,
-                                  child: CdnImage(
-                                    directUrl: c.poster.avatarUrl,
-                                    memCacheWidth: 120,
-                                  ),
-                                ),
+                        void openPosterProfile() {
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => PublicUserScreen(
+                                userId: c.poster.id,
+                                slug: c.poster.slug,
+                                username: c.poster.username,
                               ),
                             ),
-                            title: Row(
+                          );
+                        }
+                        return Card(
+                          key: ValueKey('gallery_comment_card_${c.id}'),
+                          margin: const EdgeInsets.only(bottom: 8),
+                          child: Padding(
+                            padding: const EdgeInsets.all(12),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Expanded(
-                                  child: Text(
-                                    c.poster.username,
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w700,
-                                      fontSize: 13,
+                                Row(
+                                  crossAxisAlignment: CrossAxisAlignment.center,
+                                  children: [
+                                    GestureDetector(
+                                      key: ValueKey('comment_avatar_${c.id}'),
+                                      onTap: openPosterProfile,
+                                      child: ClipOval(
+                                        child: SizedBox(
+                                          width: 36,
+                                          height: 36,
+                                          child: CdnImage(
+                                            directUrl: c.poster.avatarUrl,
+                                            width: 36,
+                                            height: 36,
+                                            memCacheWidth: 120,
+                                          ),
+                                        ),
+                                      ),
                                     ),
-                                  ),
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Wrap(
+                                            spacing: 6,
+                                            runSpacing: 4,
+                                            crossAxisAlignment:
+                                                WrapCrossAlignment.center,
+                                            children: [
+                                              GestureDetector(
+                                                key: ValueKey(
+                                                  'comment_username_${c.id}',
+                                                ),
+                                                onTap: openPosterProfile,
+                                                child: Text(
+                                                  c.poster.username,
+                                                  style: const TextStyle(
+                                                    fontWeight: FontWeight.w700,
+                                                    fontSize: 13.5,
+                                                  ),
+                                                ),
+                                              ),
+                                              if (c.poster.isSuperuser ||
+                                                  c.poster.isStaff ||
+                                                  c.poster.roles.isNotEmpty)
+                                                UserRoleBadges(
+                                                  isSuperuser:
+                                                      c.poster.isSuperuser,
+                                                  isStaff: c.poster.isStaff,
+                                                  roles: c.poster.roles,
+                                                  compact: true,
+                                                ),
+                                            ],
+                                          ),
+                                          const SizedBox(height: 2),
+                                          Text(
+                                            Formatters.relativeUnixTime(
+                                              c.postDate,
+                                            ),
+                                            style: Theme.of(context)
+                                                .textTheme
+                                                .bodySmall,
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    if (auth.isUserToken)
+                                      PopupMenuButton<String>(
+                                        onSelected: (val) async {
+                                          if (val == 'flag') {
+                                            await _flagComment(c);
+                                          } else if (val == 'delete') {
+                                            await ref
+                                                .read(commentApiProvider)
+                                                .deleteComment(c.id);
+                                            ref.invalidate(
+                                              galleryDetailProvider(
+                                                widget.galleryId,
+                                              ),
+                                            );
+                                          }
+                                        },
+                                        itemBuilder: (_) => [
+                                          if (isOwn)
+                                            const PopupMenuItem(
+                                              value: 'delete',
+                                              child: Text('Delete'),
+                                            ),
+                                          const PopupMenuItem(
+                                            value: 'flag',
+                                            child: Text('Report'),
+                                          ),
+                                        ],
+                                      ),
+                                  ],
                                 ),
-                                Text(
-                                  Formatters.relativeUnixTime(c.postDate),
-                                  style: Theme.of(context).textTheme.bodySmall,
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 10),
+                                  child: Text(
+                                    c.body,
+                                    key: ValueKey('comment_body_${c.id}'),
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodyMedium
+                                        ?.copyWith(height: 1.38),
+                                  ),
                                 ),
                               ],
                             ),
-                            subtitle: Padding(
-                              padding: const EdgeInsets.only(top: 4),
-                              child: Text(c.body),
-                            ),
-                            trailing: auth.isUserToken
-                                ? PopupMenuButton<String>(
-                                    onSelected: (val) async {
-                                      if (val == 'flag') {
-                                        await _flagComment(c);
-                                      } else if (val == 'delete') {
-                                        await ref
-                                            .read(commentApiProvider)
-                                            .deleteComment(c.id);
-                                        ref.invalidate(
-                                          galleryDetailProvider(
-                                              widget.galleryId),
-                                        );
-                                      }
-                                    },
-                                    itemBuilder: (_) => [
-                                      if (isOwn)
-                                        const PopupMenuItem(
-                                          value: 'delete',
-                                          child: Text('Delete'),
-                                        ),
-                                      const PopupMenuItem(
-                                        value: 'flag',
-                                        child: Text('Report'),
-                                      ),
-                                    ],
-                                  )
-                                : null,
                           ),
                         );
                       },

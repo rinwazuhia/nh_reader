@@ -66,17 +66,22 @@ class _CdnImageState extends ConsumerState<CdnImage> {
       );
     } else {
       final cdn = ref.watch(cdnManagerProvider);
+      final isDirectAvatar =
+          widget.directUrl != null && widget.directUrl!.isNotEmpty;
       final preferredIdx = ref.watch(
         settingsProvider.select(
-          (s) => widget.isThumb
-              ? s.preferredThumbServerIndex
-              : s.preferredImageServerIndex,
+          (s) => (isDirectAvatar || !widget.isThumb)
+              ? s.preferredImageServerIndex
+              : s.preferredThumbServerIndex,
         ),
       );
       final List<String> candidates;
 
-      if (widget.directUrl != null && widget.directUrl!.isNotEmpty) {
-        candidates = [cdn.avatarUrl(widget.directUrl!)];
+      if (isDirectAvatar) {
+        candidates = cdn.avatarCandidates(
+          widget.directUrl!,
+          preferredIndex: preferredIdx,
+        );
       } else if (widget.relativePath != null &&
           widget.relativePath!.isNotEmpty) {
         candidates = widget.isThumb
@@ -136,6 +141,8 @@ class _CdnImageState extends ConsumerState<CdnImage> {
 
   Widget _placeholder(BuildContext context, {bool isError = false}) {
     final scheme = Theme.of(context).colorScheme;
+    final iconSize =
+        (widget.width != null && widget.width! < 48) ? 18.0 : 28.0;
     return Container(
       width: widget.width,
       height: widget.height,
@@ -144,7 +151,7 @@ class _CdnImageState extends ConsumerState<CdnImage> {
       child: Icon(
         isError ? Icons.broken_image_outlined : Icons.image_outlined,
         color: scheme.onSurface.withValues(alpha: 0.3),
-        size: 28,
+        size: iconSize,
       ),
     );
   }

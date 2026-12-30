@@ -8,10 +8,12 @@ import 'package:nh_reader/core/network/dio_client.dart';
 import 'package:nh_reader/core/storage/auth_storage.dart';
 import 'package:nh_reader/core/utils/formatters.dart';
 import 'package:nh_reader/data/api/gallery_api.dart';
+import 'package:nh_reader/data/models/comment.dart';
 import 'package:nh_reader/data/models/gallery.dart';
 import 'package:nh_reader/data/models/local_models.dart';
 import 'package:nh_reader/data/models/pagination.dart';
 import 'package:nh_reader/data/models/tag.dart';
+import 'package:nh_reader/data/models/user.dart';
 import 'package:nh_reader/data/services/offline_download_service.dart';
 import 'package:nh_reader/presentation/screens/gallery_detail_screen.dart';
 import 'package:nh_reader/presentation/screens/search_screen.dart';
@@ -240,6 +242,86 @@ void main() {
 
       expect(find.text('Download cancelled'), findsOneWidget);
       expect(find.textContaining('DioException'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'Comment avatar sits at the top beside username above multi-line comment body',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final uploadUnix = DateTime(2025, 6, 1, 12, 0).millisecondsSinceEpoch ~/ 1000;
+      final base = _sampleDetail(uploadDate: uploadUnix);
+      final detailWithLongComment = GalleryDetail(
+        id: base.id,
+        mediaId: base.mediaId,
+        title: base.title,
+        cover: base.cover,
+        thumbnail: base.thumbnail,
+        scanlator: base.scanlator,
+        uploadDate: base.uploadDate,
+        tags: base.tags,
+        numPages: base.numPages,
+        numFavorites: base.numFavorites,
+        pages: base.pages,
+        commentCount: 1,
+        comments: const [
+          CommentModel(
+            id: 42,
+            galleryId: 704533,
+            poster: UserPublic(
+              id: 7,
+              username: 'long_commenter',
+              slug: 'long-commenter',
+              avatarUrl: '',
+              isStaff: true,
+            ),
+            postDate: 1700000000,
+            body:
+                'Line 1 of a very long comment.\n'
+                'Line 2 explaining details about the artwork.\n'
+                'Line 3 praising the shading and composition.\n'
+                'Line 4 noting the translation quality.\n'
+                'Line 5 recommending similar works.\n'
+                'Line 6 wrapping up the review cleanly.',
+          ),
+        ],
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            sharedPreferencesProvider.overrideWithValue(prefs),
+            galleryDetailProvider(704533).overrideWith(
+              (ref) async => detailWithLongComment,
+            ),
+          ],
+          child: const MaterialApp(
+            home: GalleryDetailScreen(galleryId: 704533),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final cardFinder = find.byKey(const ValueKey('gallery_comment_card_42'));
+      await tester.scrollUntilVisible(
+        cardFinder,
+        250,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+
+      final avatarRect =
+          tester.getRect(find.byKey(const ValueKey('comment_avatar_42')));
+      final usernameRect =
+          tester.getRect(find.byKey(const ValueKey('comment_username_42')));
+      final bodyRect =
+          tester.getRect(find.byKey(const ValueKey('comment_body_42')));
+
+      expect(avatarRect.right, lessThan(usernameRect.left));
+      expect((avatarRect.center.dy - usernameRect.center.dy).abs(), lessThan(20));
+      expect(avatarRect.bottom, lessThanOrEqualTo(bodyRect.top + 4));
+      expect(find.byKey(const Key('role_badge_staff')), findsOneWidget);
     },
   );
 }

@@ -100,10 +100,18 @@ class CdnManager {
     if (trimmed.startsWith('//')) {
       return 'https:$trimmed';
     }
-    if (trimmed.startsWith('/avatars/') || trimmed.startsWith('avatars/')) {
-      final clean = _cleanPath(trimmed);
-      return '${ApiConstants.baseUrl}/$clean';
-    }
     return imageUrl(trimmed, serverIndex: serverIndex);
+  }
+
+  List<String> avatarCandidates(String url, {int preferredIndex = 0}) {
+    final trimmed = url.trim();
+    if (trimmed.isEmpty) return const [];
+    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+      return [trimmed];
+    }
+    if (trimmed.startsWith('//')) {
+      return ['https:$trimmed'];
+    }
+    return imageCandidates(trimmed, preferredIndex: preferredIndex);
   }
 }
