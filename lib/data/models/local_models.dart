@@ -15,6 +15,7 @@ class AppSettings {
   final int preferredThumbServerIndex;
   final int perPage;
   final String customOfflineDir;
+  final bool autoCheckUpdates;
 
   const AppSettings({
     this.themeOption = AppThemeOption.amoled,
@@ -25,6 +26,7 @@ class AppSettings {
     this.preferredThumbServerIndex = 0,
     this.perPage = 25,
     this.customOfflineDir = '',
+    this.autoCheckUpdates = true,
   });
 
   factory AppSettings.fromJson(Map<String, dynamic> json) {
@@ -51,6 +53,7 @@ class AppSettings {
           (json['preferredThumbServerIndex'] as num?)?.toInt() ?? 0,
       perPage: (json['perPage'] as num?)?.toInt() ?? 25,
       customOfflineDir: json['customOfflineDir'] as String? ?? '',
+      autoCheckUpdates: json['autoCheckUpdates'] as bool? ?? true,
     );
   }
 
@@ -63,6 +66,7 @@ class AppSettings {
         'preferredThumbServerIndex': preferredThumbServerIndex,
         'perPage': perPage,
         'customOfflineDir': customOfflineDir,
+        'autoCheckUpdates': autoCheckUpdates,
       };
 
   AppSettings copyWith({
@@ -74,6 +78,7 @@ class AppSettings {
     int? preferredThumbServerIndex,
     int? perPage,
     String? customOfflineDir,
+    bool? autoCheckUpdates,
   }) {
     return AppSettings(
       themeOption: themeOption ?? this.themeOption,
@@ -86,6 +91,7 @@ class AppSettings {
           preferredThumbServerIndex ?? this.preferredThumbServerIndex,
       perPage: perPage ?? this.perPage,
       customOfflineDir: customOfflineDir ?? this.customOfflineDir,
+      autoCheckUpdates: autoCheckUpdates ?? this.autoCheckUpdates,
     );
   }
 }

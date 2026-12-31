@@ -1,20 +1,25 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../data/models/app_update.dart';
+import '../../providers/update_providers.dart';
+import '../widgets/update_dialog.dart';
 import 'home_screen.dart';
 import 'library_screen.dart';
 import 'search_screen.dart';
 import 'tags_screen.dart';
 import 'account/account_screen.dart';
 
-class MainShell extends StatefulWidget {
+class MainShell extends ConsumerStatefulWidget {
   const MainShell({super.key});
 
   @override
-  State<MainShell> createState() => _MainShellState();
+  ConsumerState<MainShell> createState() => _MainShellState();
 }
 
-class _MainShellState extends State<MainShell> {
+class _MainShellState extends ConsumerState<MainShell> {
   int _index = 0;
   final Set<int> _mountedTabs = {0};
+  bool _updateDialogShown = false;
 
   static const _screens = [
     HomeScreen(),
@@ -23,6 +28,25 @@ class _MainShellState extends State<MainShell> {
     LibraryScreen(),
     AccountScreen(),
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _runSilentUpdateCheck();
+    });
+  }
+
+  Future<void> _runSilentUpdateCheck() async {
+    if (!mounted) return;
+    await ref.read(appUpdateProvider.notifier).checkForUpdate(manual: false);
+    if (!mounted || _updateDialogShown) return;
+    final status = ref.read(appUpdateProvider).status;
+    if (status == AppUpdateStatus.available) {
+      _updateDialogShown = true;
+      await UpdateDialog.show(context);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {

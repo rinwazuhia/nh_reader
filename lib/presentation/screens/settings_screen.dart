@@ -2,10 +2,13 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_theme.dart';
+import '../../data/models/app_update.dart';
 import '../../data/models/local_models.dart';
 import '../../data/services/offline_download_service.dart';
 import '../../providers/core_providers.dart';
 import '../../providers/gallery_providers.dart';
+import '../../providers/update_providers.dart';
+import '../widgets/update_dialog.dart';
 import 'offline_folder_picker_screen.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -182,11 +185,38 @@ class SettingsScreen extends ConsumerWidget {
     }
   }
 
+  Future<void> _checkForUpdates(BuildContext context, WidgetRef ref) async {
+    final messenger = ScaffoldMessenger.of(context);
+    await ref.read(appUpdateProvider.notifier).checkForUpdate(manual: true);
+    if (!context.mounted) return;
+    final next = ref.read(appUpdateProvider);
+    if (next.status == AppUpdateStatus.available) {
+      await UpdateDialog.show(context);
+    } else if (next.status == AppUpdateStatus.upToDate) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text('You are on the latest version (v${next.currentVersion})'),
+        ),
+      );
+      ref.read(appUpdateProvider.notifier).dismissDialog();
+    } else if (next.status == AppUpdateStatus.error) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            next.errorMessage ?? 'Failed to check for updates',
+          ),
+        ),
+      );
+      ref.read(appUpdateProvider.notifier).dismissDialog();
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(settingsProvider);
     final cdn = ref.watch(cdnManagerProvider);
     final notifier = ref.read(settingsProvider.notifier);
+    final updateState = ref.watch(appUpdateProvider);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
@@ -376,6 +406,35 @@ class SettingsScreen extends ConsumerWidget {
                 );
               }
             },
+          ),
+          const Divider(),
+          const _SectionHeader('App Updates'),
+          ListTile(
+            key: const Key('settings_check_updates_tile'),
+            leading: const Icon(Icons.system_update_outlined),
+            title: const Text('Check for Updates'),
+            subtitle: Text(
+              'Current version: v${updateState.currentVersion} (${updateState.currentVersionCode})',
+            ),
+            trailing: updateState.status == AppUpdateStatus.checking
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.chevron_right),
+            onTap: updateState.status == AppUpdateStatus.checking
+                ? null
+                : () => _checkForUpdates(context, ref),
+          ),
+          SwitchListTile(
+            key: const Key('settings_auto_check_updates_switch'),
+            secondary: const Icon(Icons.autorenew),
+            title: const Text('Auto-check updates on startup'),
+            subtitle: const Text('Checks GitHub Releases every 6 hours'),
+            value: settings.autoCheckUpdates,
+            onChanged: (v) =>
+                notifier.update(settings.copyWith(autoCheckUpdates: v)),
           ),
           const Divider(),
           const _SectionHeader('API Info'),

@@ -7,6 +7,8 @@ class LocalStorage {
   static const _keySearchHistory = 'nh_search_history';
   static const _keyReadingHistory = 'nh_reading_history';
   static const _keyOfflineGalleries = 'nh_offline_galleries';
+  static const _keyLastUpdateCheckAt = 'nh_last_update_check_at';
+  static const _keySkippedUpdateVersion = 'nh_skipped_update_version';
 
   final SharedPreferences _prefs;
 
@@ -107,5 +109,25 @@ class LocalStorage {
       _keyOfflineGalleries,
       items.map((e) => jsonEncode(e.toJson())).toList(),
     );
+  }
+
+  int loadLastUpdateCheckAt() {
+    return _prefs.getInt(_keyLastUpdateCheckAt) ?? 0;
+  }
+
+  Future<void> saveLastUpdateCheckAt(int unixSeconds) async {
+    await _prefs.setInt(_keyLastUpdateCheckAt, unixSeconds);
+  }
+
+  String loadSkippedUpdateVersion() {
+    return _prefs.getString(_keySkippedUpdateVersion) ?? '';
+  }
+
+  Future<void> saveSkippedUpdateVersion(String version) async {
+    await _prefs.setString(_keySkippedUpdateVersion, version.trim());
+  }
+
+  Future<void> clearSkippedUpdateVersion() async {
+    await _prefs.remove(_keySkippedUpdateVersion);
   }
 }
