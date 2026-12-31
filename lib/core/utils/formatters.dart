@@ -76,4 +76,25 @@ class Formatters {
     if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(1)} KB';
     return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
   }
+
+  static String relativeIsoTime(String? iso, {DateTime? now}) {
+    if (iso == null || iso.trim().isEmpty) return '-';
+    final dt = DateTime.tryParse(iso.trim());
+    if (dt == null) return '-';
+    final ref = now ?? DateTime.now();
+    final diff = ref.difference(dt.toLocal());
+    if (diff.isNegative || diff.inSeconds < 60) return 'just now';
+    if (diff.inMinutes < 60) return '${diff.inMinutes}m ago';
+    if (diff.inHours < 24) return '${diff.inHours}h ago';
+    if (diff.inDays < 30) return '${diff.inDays}d ago';
+    if (diff.inDays < 365) return '${(diff.inDays / 30).floor()}mo ago';
+    return '${(diff.inDays / 365).floor()}y ago';
+  }
+
+  static String formatIsoDate(String? iso) {
+    if (iso == null || iso.trim().isEmpty) return '-';
+    final dt = DateTime.tryParse(iso.trim());
+    if (dt == null) return '-';
+    return DateFormat('d MMM yyyy').format(dt.toLocal());
+  }
 }
